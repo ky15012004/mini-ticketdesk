@@ -29,9 +29,9 @@
 | :--- | :--- | :---: | :---: | :---: | :--- |
 | `W01-T01` | Onboarding quy trình Sprint, cấu hình `.venv` ngoài OneDrive & 20 lệnh Linux Terminal | Thứ 2 | `DONE` | 2h | Đã đặt `UV_PROJECT_ENVIRONMENT = %USERPROFILE%\.venvs\ticketdesk`, dọn thư mục thừa và ghi chú `chmod 600` |
 | `W01-T02` | Thiết lập Git Repository, nhánh `main`/`develop` & luyện Rebase/Conflict | Thứ 3 | `IN_PROGRESS` | 2.5h | Đã `git init`, tạo `main` & `develop`, cấu hình `origin` và diễn tập `rebase` conflict sạch lịch sử; chờ tạo repo trống `mini-ticketdesk` trên GitHub để push |
-| `W01-T03` | Xây dựng CLI Python đọc & tổng hợp báo cáo từ CSV | Thứ 4 | `TODO` | 3h | Module CLI dùng Type Hints, `@dataclass`, `pathlib`, `logging` và xử lý ngoại lệ cụ thể (bỏ qua dòng CSV lỗi kèm warning log) |
-| `W01-T04` | Viết Unit Test bằng `pytest` & cấu hình `ruff` + `pre-commit` | Thứ 5 | `TODO` | 2.5h | Có test cho phép tính và trường hợp dòng CSV lỗi (`tmp_path`); `.pre-commit-config.yaml` tự chạy `ruff-check` & `ruff-format` khi commit |
-| `W01-T05` | Mở Pull Request đầu tiên, Code Review & Merge vào `develop` | Thứ 6 | `TODO` | 1.5h | PR tuân thủ Conventional Commits & PR template, sửa theo review của Mentor và được merge sạch |
+| `W01-T03` | Xây dựng CLI Python đọc & tổng hợp báo cáo từ CSV | Thứ 4 | `DONE` | 3h | Hoàn thiện `src/csv_cli/` (Type Hints, `@dataclass`, `pathlib`, `logging`, `argparse`), chạy chuẩn trên `sample_sales.csv` |
+| `W01-T04` | Viết Unit Test bằng `pytest` & cấu hình `ruff` + `pre-commit` | Thứ 5 | `DONE` | 2.5h | `5 passed in 0.17s` (`tests/test_csv_cli.py`), `ruff check` & `ruff format` sạch 100%, đã cài và kích hoạt `.git/hooks/pre-commit` |
+| `W01-T05` | Mở Pull Request đầu tiên, Code Review & Merge vào `develop` | Thứ 6 | `IN_PROGRESS` | 1.5h | Nhánh `feature/TD-01-csv-report-cli` đã sẵn sàng; chờ tạo repo trống `mini-ticketdesk` trên GitHub để push & mở PR #1 |
 | `W01-T06` | Kiểm tra 6 câu hỏi cuối Tuần 1, Retro & Xuất báo cáo `week-01.md` | Thứ 6 | `TODO` | 1.5h | Trả lời đạt 6 câu hỏi kiểm tra Tuần 1 trong giáo trình; lưu báo cáo `docs/progress/weekly-reports/week-01.md` |
 
 ---

@@ -20,9 +20,9 @@
 7. `docs/setup/environment.md`
 
 ## 3. Công việc đang dang dở & Bước tiếp theo
-- **Đã hoàn tất:** Toàn bộ **Ngày 0 (6/6 hạng mục Checklist)** đã `DONE` và đã tạo kế hoạch chi tiết Tuần 01 tại `docs/progress/week-01-plan.md`.
-- **Công việc hiện tại (`Tuần 01`):** Đang hướng dẫn học viên thực hiện buổi học đầu tiên gồm `W01-T01` (cấu hình `UV_PROJECT_ENVIRONMENT` ngoài OneDrive & rà soát lệnh Linux Terminal) và `W01-T02` (khởi tạo Git repo, tạo nhánh `main` + `develop`, đẩy lên GitHub `ky15012004` và luyện xử lý conflict).
-- **Bước tiếp theo sau khi xong `W01-T01` & `W01-T02`:** Chuyển sang `W01-T03` (Viết CLI Python đọc & tổng hợp CSV với Type Hints, `@dataclass`, `logging`, `pathlib`).
+- **Đã hoàn tất:** Ngày 0 (6/6 `DONE`) + Tuần 01 (`W01-T01`, `W01-T03`, `W01-T04` đã `DONE` trên nhánh `feature/TD-01-csv-report-cli`, `5 passed` pytest, Ruff sạch 100%).
+- **Công việc hiện tại (`Tuần 01`):** Chờ học viên tạo repo trống `mini-ticketdesk` trên GitHub (`ky15012004`) để push `main`, `develop`, `feature/TD-01-csv-report-cli` và hoàn tất PR #1 (`W01-T02` & `W01-T05`).
+- **Bước tiếp theo để khép lại Tuần 01:** Thực hiện `W01-T06` — học viên trả lời 6 câu hỏi kiểm tra cuối Tuần 1 và Mentor lập báo cáo `docs/progress/weekly-reports/week-01.md` trước khi sang **Tuần 02 (Phân tích yêu cầu Mini TicketDesk)**.
 
 ## 4. Những điều AI mới TUYỆT ĐỐI KHÔNG ĐƯỢC tự ý thay đổi
 1. **Không thay thế giáo trình Rainscales v2.0** bằng bất kỳ lộ trình Django chung nào khác trên Internet.

@@ -61,7 +61,7 @@
 - **Sản phẩm đầu ra:** Công cụ CLI Python chạy được từ dòng lệnh với file CSV mẫu (có cả dòng hợp lệ và dòng lỗi).
 - **Tiêu chí hoàn thành:** Chạy CLI cho kết quả tổng hợp chính xác, không dùng `print` cho cảnh báo lỗi, không dùng bare `except:`.
 - **Thời gian dự kiến:** 3h.
-- **Trạng thái:** `TODO`.
+- **Trạng thái:** `DONE`.
 
 ### `W01-T04`: Viết Unit Test bằng `pytest` & Cấu hình `ruff` + `pre-commit`
 - **Mục tiêu:** Đảm bảo code CLI có kiểm thử tự động cho cả luồng đúng lẫn luồng lỗi, và tự động kiểm tra chuẩn code trước mỗi lần commit.
@@ -71,7 +71,7 @@
 - **Sản phẩm đầu ra:** Bộ test `pytest` xanh và hook `pre-commit` hoạt động tự động mỗi khi `git commit`.
 - **Tiêu chí hoàn thành:** `uv run pytest` pass 100%, `uv run ruff check .` và `pre-commit` pass không còn cảnh báo.
 - **Thời gian dự kiến:** 2.5h.
-- **Trạng thái:** `TODO`.
+- **Trạng thái:** `DONE`.
 
 ### `W01-T05`: Mở Pull Request đầu tiên, Code Review & Merge vào `develop`
 - **Mục tiêu:** Đi trọn vòng đời một ticket theo chuẩn Definition of Done của giáo trình.
@@ -81,7 +81,7 @@
 - **Sản phẩm đầu ra:** PR đầu tiên được duyệt và merge sạch vào nhánh `develop`.
 - **Tiêu chí hoàn thành:** Đạt các mục tương ứng trong Definition of Done, không còn review comment mở.
 - **Thời gian dự kiến:** 1.5h.
-- **Trạng thái:** `TODO`.
+- **Trạng thái:** `IN_PROGRESS`.
 
 ### `W01-T06`: Kiểm tra 6 câu hỏi cuối Tuần 1, Retro & Báo cáo `week-01.md`
 - **Mục tiêu:** Hệ thống hóa toàn bộ kiến thức Tuần 1 và xuất báo cáo tiến độ chuẩn 12 mục.
