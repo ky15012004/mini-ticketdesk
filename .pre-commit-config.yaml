@@ -1,0 +1,10 @@
+# Lưu ý cập nhật theo Mục 2.2:
+# Giáo trình Tuần 1 dùng ruff-pre-commit v0.6.9 với hook `id: ruff`.
+# Bản mới khuyến nghị dùng `id: ruff-check` + `id: ruff-format`.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
