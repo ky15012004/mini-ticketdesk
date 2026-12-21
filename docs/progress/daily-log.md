@@ -43,4 +43,5 @@
   - **Checklist Ngày 0 chính thức đạt 6/6 hạng mục (`DONE`).**
 - **Bắt đầu Tuần 01:**
   - Lập kế hoạch chi tiết Tuần 01 tại `docs/progress/week-01-plan.md`.
-  - Mở buổi học số 1 của Tuần 01 với 2 task đầu tiên: `W01-T01` (Onboarding, `.venv` ngoài OneDrive & Terminal) và `W01-T02` (Khởi tạo Git repo, đẩy `main`/`develop` lên GitHub & luyện rebase/conflict).
+  - `W01-T01` (`DONE`): Đã thiết lập `UV_PROJECT_ENVIRONMENT = C:\Users\lengo\.venvs\ticketdesk`, dọn thư mục rỗng `SonofTcketDesk` và ghi nhận quy tắc `chmod 600` vào `docs/learning/python-notes.md`.
+  - `W01-T02` (`IN_PROGRESS`): Đã `git init`, commit khởi tạo trên `main` (`ddf2095`), tạo nhánh `develop`, cấu hình `origin` (`git@github.com:ky15012004/mini-ticketdesk.git`) và thực hiện xong bài diễn tập `git rebase` giải quyết conflict trên `docs/learning/python-notes.md` (lịch sử thẳng `ddf2095 -> ed8b346 -> 2b33840`). Chỉ còn bước tạo repo trống `mini-ticketdesk` trên GitHub và `git push -u origin main develop`.

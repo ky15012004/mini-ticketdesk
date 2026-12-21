@@ -41,7 +41,7 @@
 - **Sản phẩm đầu ra:** Biến môi trường `.venv` tách khỏi OneDrive hoạt động mượt + ghi chú tóm tắt lệnh Linux.
 - **Tiêu chí hoàn thành:** Giải thích và thực hiện đúng thao tác phân quyền khóa SSH, lọc dòng lỗi trong file log và sử dụng `uv` với môi trường ảo ngoài OneDrive.
 - **Thời gian dự kiến:** 1.5h – 2h.
-- **Trạng thái:** `IN_PROGRESS`.
+- **Trạng thái:** `DONE`.
 
 ### `W01-T02`: Thiết lập Git Repository, Nhánh `main`/`develop` & Thực hành Rebase/Conflict
 - **Mục tiêu:** Đưa toàn bộ dự án lên GitHub với luồng nhánh chuẩn của giáo trình và thành thạo thao tác rebase/giải quyết xung đột.

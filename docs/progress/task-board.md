@@ -27,8 +27,8 @@
 
 | ID | Task | Ngày dự kiến | Trạng thái | Thời gian | Đầu ra & Tiêu chí hoàn thành |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| `W01-T01` | Onboarding quy trình Sprint, cấu hình `.venv` ngoài OneDrive & 20 lệnh Linux Terminal | Thứ 2 | `IN_PROGRESS` | 2h | Cấu hình `UV_PROJECT_ENVIRONMENT` an toàn; nắm vững bộ lệnh điều hướng, `chmod 600`, lọc log |
-| `W01-T02` | Thiết lập Git Repository, nhánh `main`/`develop` & luyện Rebase/Conflict | Thứ 3 | `IN_PROGRESS` | 2.5h | Khởi tạo Git repo, đẩy lên GitHub (`ky15012004`) với `main` và `develop`, thực hành xử lý 1 conflict |
+| `W01-T01` | Onboarding quy trình Sprint, cấu hình `.venv` ngoài OneDrive & 20 lệnh Linux Terminal | Thứ 2 | `DONE` | 2h | Đã đặt `UV_PROJECT_ENVIRONMENT = %USERPROFILE%\.venvs\ticketdesk`, dọn thư mục thừa và ghi chú `chmod 600` |
+| `W01-T02` | Thiết lập Git Repository, nhánh `main`/`develop` & luyện Rebase/Conflict | Thứ 3 | `IN_PROGRESS` | 2.5h | Đã `git init`, tạo `main` & `develop`, cấu hình `origin` và diễn tập `rebase` conflict sạch lịch sử; chờ tạo repo trống `mini-ticketdesk` trên GitHub để push |
 | `W01-T03` | Xây dựng CLI Python đọc & tổng hợp báo cáo từ CSV | Thứ 4 | `TODO` | 3h | Module CLI dùng Type Hints, `@dataclass`, `pathlib`, `logging` và xử lý ngoại lệ cụ thể (bỏ qua dòng CSV lỗi kèm warning log) |
 | `W01-T04` | Viết Unit Test bằng `pytest` & cấu hình `ruff` + `pre-commit` | Thứ 5 | `TODO` | 2.5h | Có test cho phép tính và trường hợp dòng CSV lỗi (`tmp_path`); `.pre-commit-config.yaml` tự chạy `ruff-check` & `ruff-format` khi commit |
 | `W01-T05` | Mở Pull Request đầu tiên, Code Review & Merge vào `develop` | Thứ 6 | `TODO` | 1.5h | PR tuân thủ Conventional Commits & PR template, sửa theo review của Mentor và được merge sạch |

@@ -4,11 +4,10 @@
 - **Giai đoạn hiện tại:** Giai đoạn 1 — Nền tảng & Phân tích.
 - **Tuần đang học:** `Tuần 01 — Công cụ và nền tảng làm việc` *(Ngày 0 đã hoàn thành 100%)*.
 - **Task vừa hoàn thành:**
-  - Toàn bộ giai đoạn chuẩn bị (`PREP-01` → `PREP-03`) và toàn bộ **Checklist Ngày 0 (`D00-T01` → `D00-T06`)**: Python `3.12.12`, `uv 0.10.7`, SSH GitHub (`ky15012004`), Docker `postgres:16` + `redis:7`, VS Code 7 extensions + Ruff, DBeaver kết nối `localhost:5432`, chốt dùng Postman, test thử Django `5.2.20` + `pytest 9.2.0`.
-  - Lập kế hoạch chi tiết Tuần 01 tại `docs/progress/week-01-plan.md`.
+  - Toàn bộ **Ngày 0 (`D00-T01` → `D00-T06`)**: 6/6 hạng mục `DONE`.
+  - `W01-T01` (`DONE`): Đã đặt `UV_PROJECT_ENVIRONMENT = C:\Users\lengo\.venvs\ticketdesk`, dọn `SonofTcketDesk`, ghi chú môi trường & `chmod 600`.
 - **Task đang thực hiện (`IN_PROGRESS`):**
-  - `W01-T01`: Onboarding quy trình Sprint, cấu hình `UV_PROJECT_ENVIRONMENT` tách `.venv` khỏi OneDrive & ôn tập 20 lệnh Linux Terminal cốt lõi.
-  - `W01-T02`: Khởi tạo Git repository tại `TICKETDESK`, tạo commit khởi tạo chuẩn Conventional Commits, đẩy nhánh `main` và `develop` lên GitHub (`ky15012004`) và thực hành rebase/conflict.
+  - `W01-T02`: Đã hoàn tất toàn bộ phần Git cục bộ (`main`, `develop`, `origin`, diễn tập `rebase` conflict thành công). Chỉ còn bước tạo repo trống `mini-ticketdesk` trên GitHub (`ky15012004`) và chạy `git push -u origin main develop`.
 - **Vấn đề / Lưu ý đang mở:**
   1. Thư mục dự án đang đặt tại `c:\Users\lengo\OneDrive\Documents\TICKETDESK` (nằm trong OneDrive trên Windows 11). Cần thống nhất với học viên:
      - Chạy lệnh phát triển qua **WSL2 (Ubuntu)** (khuyến nghị của giáo trình Mục 3.2) hay chạy trực tiếp trên **Windows + `uv` + Docker Desktop**.
