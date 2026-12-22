@@ -15,122 +15,40 @@
       if (saved === "light") document.documentElement.setAttribute("data-theme", "light");
     })();
   </script>
+  <script src="https://unpkg.com/htmx.org@2.0.3"></script>
+  <script defer src="{% static 'js/ticketdesk.js' %}"></script>
 </head>
-<body>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   {% if user.is_authenticated %}
+  <header class="mobile-topbar">
+    <button
+      type="button"
+      class="mobile-menu-btn"
+      id="sidebar-toggle"
+      aria-label="Mở menu điều hướng"
+      aria-controls="app-sidebar"
+      aria-expanded="false"
+    >&#9776;</button>
+    <a href="{% url 'tickets:list' %}" class="mobile-brand">
+      ticketdesk<span class="brand-accent">.app</span>
+    </a>
+    <a href="{% url 'tickets:create' %}" class="btn-td btn-td-primary" style="padding:5px 10px; font-size:12.5px;">+ Ticket</a>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
   <div class="app-shell">
-    <aside class="sidebar">
-      <div>
-        <div class="sidebar-brand">
-          <a href="{% url 'tickets:list' %}">ticketdesk<span class="brand-accent">.app</span></a>
-        </div>
+    {% include "partials/_sidebar.html" %}
 
-        <div class="nav-section-label">Main</div>
-        <ul class="nav-list">
-          <li class="nav-item">
-            <a href="{% url 'tickets:list' %}" class="{% if request.resolver_match.url_name == 'list' or request.resolver_match.url_name == 'detail' %}active{% endif %}">
-              <span>&#9776;</span>
-              <span>Tickets</span>
-            </a>
-          </li>
-          <li class="nav-item">
-            <a href="{% url 'tickets:create' %}" class="{% if request.resolver_match.url_name == 'create' %}active{% endif %}">
-              <span>&#43;</span>
-              <span>Create Ticket</span>
-            </a>
-          </li>
-          {% if user.is_superuser or user.is_manager or user.is_agent %}
-          <li class="nav-item">
-            <a href="{% url 'tickets:dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
-              <span>&#9636;</span>
-              <span>Reports</span>
-            </a>
-          </li>
-          {% endif %}
-          <li class="nav-item">
-            <a href="/api/docs/" target="_blank" rel="noopener">
-              <span>&#10100;&#10101;</span>
-              <span>API Docs</span>
-            </a>
-          </li>
-          {% if user.is_staff %}
-          <li class="nav-item">
-            <a href="/admin/">
-              <span>&#9881;</span>
-              <span>Admin Panel</span>
-            </a>
-          </li>
-          {% endif %}
-        </ul>
-      </div>
-
-      <div class="sidebar-footer">
-        <ul class="nav-list">
-          <li class="nav-item">
-            <button type="button" id="theme-toggle">
-              <span>&#9788;</span>
-              <span id="theme-label">Light Mode</span>
-            </button>
-          </li>
-        </ul>
-
-        <div class="user-pill">
-          <div class="user-avatar">{{ user.username|slice:":1"|upper }}</div>
-          <div class="user-meta">
-            <div class="user-name">{{ user }}</div>
-            <div class="user-role">{{ user.role_name }}</div>
-          </div>
-        </div>
-
-        <form method="post" action="{% url 'logout' %}" style="margin:0;">
-          {% csrf_token %}
-          <ul class="nav-list">
-            <li class="nav-item">
-              <button type="submit">
-                <span>&#8618;</span>
-                <span>Đăng xuất</span>
-              </button>
-            </li>
-          </ul>
-        </form>
-      </div>
-    </aside>
-
-    <main class="main-content">
-      {% for message in messages %}
-        <div class="td-alert">{{ message }}</div>
-      {% endfor %}
+    <main class="main-content" id="main-workspace">
+      {% include "partials/_flash_messages.html" %}
       {% block content %}{% endblock %}
     </main>
   </div>
   {% else %}
-    <div class="auth-wrapper">
-      {% block auth_content %}{% endblock %}
-    </div>
+  <main class="auth-wrapper">
+    {% block auth_content %}{% endblock %}
+  </main>
   {% endif %}
-
-  <script>
-    const btn = document.getElementById("theme-toggle");
-    const lbl = document.getElementById("theme-label");
-    function syncLabel() {
-      if (!lbl) return;
-      const isLight = document.documentElement.getAttribute("data-theme") === "light";
-      lbl.textContent = isLight ? "Dark Mode" : "Light Mode";
-    }
-    syncLabel();
-    if (btn) {
-      btn.addEventListener("click", () => {
-        const isLight = document.documentElement.getAttribute("data-theme") === "light";
-        if (isLight) {
-          document.documentElement.removeAttribute("data-theme");
-          localStorage.setItem("td-theme", "dark");
-        } else {
-          document.documentElement.setAttribute("data-theme", "light");
-          localStorage.setItem("td-theme", "light");
-        }
-        syncLabel();
-      });
-    }
-  </script>
 </body>
 </html>

@@ -2,12 +2,12 @@
 {% block title %}{% if object %}Chỉnh sửa Ticket #{{ object.pk }}{% else %}Create Ticket{% endif %} — Mini TicketDesk{% endblock %}
 
 {% block content %}
-<div class="page-header">
+<header class="page-header">
   <h1 class="page-title">{% if object %}Chỉnh sửa Ticket #{{ object.pk }}{% else %}Create Ticket{% endif %}</h1>
   <a href="{% url 'tickets:list' %}" class="btn-td btn-td-ghost">&larr; Quay lại</a>
-</div>
+</header>
 
-<div class="td-card" style="max-width:720px;">
+<section class="td-card" style="max-width:720px;" aria-label="Biểu mẫu Ticket">
   <form method="post" novalidate>
     {% csrf_token %}
     {% for field in form %}
@@ -15,14 +15,14 @@
         <label for="{{ field.id_for_label }}">{{ field.label }}</label>
         {{ field }}
         {% for error in field.errors %}
-          <div class="td-error">{{ error }}</div>
+          <div class="td-error" role="alert">{{ error }}</div>
         {% endfor %}
       </div>
     {% endfor %}
-    <div style="display:flex; gap:10px; margin-top:18px;">
+    <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:18px;">
       <button type="submit" class="btn-td btn-td-primary">Lưu Ticket</button>
       <a href="{% url 'tickets:list' %}" class="btn-td btn-td-ghost">Hủy</a>
     </div>
   </form>
-</div>
+</section>
 {% endblock %}

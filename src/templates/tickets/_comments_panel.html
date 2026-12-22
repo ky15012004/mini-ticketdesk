@@ -1,0 +1,48 @@
+<section id="ticket-comments-panel" class="td-card" aria-label="Bình luận trao đổi">
+  <h2 style="font-size:15px; font-weight:600; margin:0 0 12px;">
+    Bình luận ({{ ticket.comments.count }})
+  </h2>
+
+  {% for comment in ticket.comments.all %}
+    <article class="comment-item">
+      <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+        <strong style="font-size:13.5px;">{{ comment.user }}</strong>
+        <time datetime="{{ comment.created_at|date:'c' }}" style="font-size:12px; color:var(--text-muted);">
+          {{ comment.created_at|date:"d/m/Y H:i" }}
+        </time>
+      </div>
+      <div style="color:var(--text-secondary);">{{ comment.content|linebreaksbr }}</div>
+    </article>
+  {% empty %}
+    <p style="color:var(--text-muted); margin-top:0;">Chưa có bình luận nào.</p>
+  {% endfor %}
+
+  {% if ticket.status.name == 'closed' %}
+    <p style="color:var(--text-muted); font-size:13px; margin:12px 0 0;">
+      Ticket đã đóng, chức năng gửi bình luận mới đã được khóa.
+    </p>
+  {% else %}
+    <form
+      method="post"
+      action="{% url 'tickets:add_comment' ticket.pk %}"
+      hx-post="{% url 'tickets:add_comment' ticket.pk %}"
+      hx-target="#ticket-comments-panel"
+      hx-swap="outerHTML"
+      style="margin-top:16px;"
+    >
+      {% csrf_token %}
+      <div class="td-field">
+        <label for="{{ comment_form.content.id_for_label }}">Thêm bình luận mới</label>
+        {{ comment_form.content }}
+        {% for err in comment_form.content.errors %}
+          <div class="td-error">{{ err }}</div>
+        {% endfor %}
+      </div>
+      <button type="submit" class="btn-td btn-td-primary">Gửi bình luận</button>
+    </form>
+  {% endif %}
+</section>
+
+{% if is_htmx_oob %}
+  {% include "partials/_flash_messages.html" with oob=True %}
+{% endif %}

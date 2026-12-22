@@ -1,0 +1,12 @@
+<div
+  id="flash-messages"
+  role="status"
+  aria-live="polite"
+  {% if oob %}hx-swap-oob="true"{% endif %}
+>
+  {% for message in messages %}
+    <div class="td-alert {% if 'error' in message.tags %}td-alert-error{% elif 'success' in message.tags %}td-alert-success{% endif %}">
+      {{ message }}
+    </div>
+  {% endfor %}
+</div>

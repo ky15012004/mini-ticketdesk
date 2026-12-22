@@ -1,0 +1,19 @@
+{% load ticket_tags %}
+<div
+  id="ticket-meta-summary"
+  style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:14px;"
+  {% if oob %}hx-swap-oob="true"{% endif %}
+>
+  <span class="td-badge status-{{ ticket.status.name }}" title="{{ ticket.status.name }}">
+    {{ ticket.status.name|status_label }}
+  </span>
+  <span class="td-badge {{ ticket.priority.level|priority_badge_class }}">
+    <span class="td-dot" aria-hidden="true"></span>{{ ticket.priority.name }}
+  </span>
+  <span style="color:var(--text-muted); font-size:13px;">
+    Danh mục: <strong style="color:var(--text-primary);">{{ ticket.category.name }}</strong> &middot;
+    Người tạo: <strong style="color:var(--text-primary);">{{ ticket.created_by }}</strong> &middot;
+    Phụ trách: <strong style="color:var(--text-primary);">{{ ticket.assignee|default:"Unassigned" }}</strong> &middot;
+    <time datetime="{{ ticket.created_at|date:'c' }}">{{ ticket.created_at|date:"d/m/Y H:i" }}</time>
+  </span>
+</div>

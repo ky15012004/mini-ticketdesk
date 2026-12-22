@@ -1,0 +1,83 @@
+{% load ticket_tags %}
+<div class="table-panel">
+  <table class="td-table">
+    <thead>
+      <tr>
+        <th scope="col">Ticket #</th>
+        <th scope="col">Subject</th>
+        <th scope="col" class="col-optional">Requester</th>
+        <th scope="col">Priority</th>
+        <th scope="col">Status</th>
+        <th scope="col" class="col-optional">Assignee</th>
+        <th scope="col" class="col-optional">Created</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ticket in tickets %}
+        <tr>
+          <td class="ticket-id">#{{ ticket.pk }}</td>
+          <td>
+            <a href="{% url 'tickets:detail' ticket.pk %}" class="ticket-subject">{{ ticket.title }}</a>
+            <div class="requester-email">{{ ticket.category.name }}</div>
+          </td>
+          <td class="col-optional">
+            <div class="requester-name">{{ ticket.created_by }}</div>
+            <div class="requester-email">{{ ticket.created_by.email|default:ticket.created_by.username }}</div>
+          </td>
+          <td>
+            <span class="td-badge {{ ticket.priority.level|priority_badge_class }}">
+              <span class="td-dot" aria-hidden="true"></span>{{ ticket.priority.name }}
+            </span>
+          </td>
+          <td>
+            <span class="td-badge status-{{ ticket.status.name }}" title="{{ ticket.status.name }}">
+              {{ ticket.status.name|status_label }}
+            </span>
+          </td>
+          <td class="col-optional">
+            {% if ticket.assignee %}
+              <span style="font-size:13.5px;">{{ ticket.assignee }}</span>
+            {% else %}
+              <span class="unassigned-text">Unassigned</span>
+            {% endif %}
+          </td>
+          <td class="col-optional" style="color:var(--text-muted); font-size:12.5px; white-space:nowrap;">
+            <time datetime="{{ ticket.created_at|date:'c' }}">{{ ticket.created_at|date:"d/m/Y H:i" }}</time>
+          </td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="7" style="text-align:center; color:var(--text-muted); padding:36px 14px;">
+            Chưa có ticket nào phù hợp với bộ lọc hiện tại.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if is_paginated %}
+  <nav class="pagination-bar" aria-label="Phân trang danh sách Ticket">
+    <span>Trang {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    <div style="display:flex; gap:8px;">
+      {% if page_obj.has_previous %}
+        <a
+          class="btn-td btn-td-ghost"
+          href="{% querystring_page page_obj.previous_page_number %}"
+          hx-get="{% url 'tickets:list' %}{% querystring_page page_obj.previous_page_number %}"
+          hx-target="#ticket-table"
+          hx-push-url="true"
+        >Trước</a>
+      {% endif %}
+      {% if page_obj.has_next %}
+        <a
+          class="btn-td btn-td-ghost"
+          href="{% querystring_page page_obj.next_page_number %}"
+          hx-get="{% url 'tickets:list' %}{% querystring_page page_obj.next_page_number %}"
+          hx-target="#ticket-table"
+          hx-push-url="true"
+        >Sau</a>
+      {% endif %}
+    </div>
+  </nav>
+  {% endif %}
+</div>

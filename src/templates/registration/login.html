@@ -2,14 +2,16 @@
 {% block title %}Đăng nhập — Mini TicketDesk{% endblock %}
 
 {% block auth_content %}
-<div class="td-card auth-card">
-  <div style="text-align:center; margin-bottom:22px;">
-    <div style="font-size:20px; font-weight:700; letter-spacing:-0.02em;">ticketdesk<span style="color:var(--text-muted); font-weight:500;">.app</span></div>
+<section class="td-card auth-card" aria-label="Đăng nhập hệ thống">
+  <header style="text-align:center; margin-bottom:22px;">
+    <h1 style="margin:0; font-size:20px; font-weight:700; letter-spacing:-0.02em;">
+      ticketdesk<span style="color:var(--text-muted); font-weight:500;">.app</span>
+    </h1>
     <p style="color:var(--text-muted); margin:6px 0 0; font-size:13px;">Đăng nhập hệ thống hỗ trợ nội bộ</p>
-  </div>
+  </header>
 
   {% if form.non_field_errors %}
-    <div class="td-alert" style="border-color:rgba(239,68,68,0.4); color:#fca5a5;">
+    <div class="td-alert td-alert-error" role="alert">
       Tên đăng nhập hoặc mật khẩu không đúng.
     </div>
   {% endif %}
@@ -18,13 +20,28 @@
     {% csrf_token %}
     <div class="td-field">
       <label for="id_username">Tên đăng nhập</label>
-      <input type="text" name="username" id="id_username" autofocus required placeholder="Ví dụ: khach01, nhanvien01, quanly01">
+      <input
+        type="text"
+        name="username"
+        id="id_username"
+        autocomplete="username"
+        autofocus
+        required
+        placeholder="Ví dụ: khach01, nhanvien01, quanly01"
+      >
     </div>
     <div class="td-field">
       <label for="id_password">Mật khẩu</label>
-      <input type="password" name="password" id="id_password" required placeholder="••••••••">
+      <input
+        type="password"
+        name="password"
+        id="id_password"
+        autocomplete="current-password"
+        required
+        placeholder="••••••••"
+      >
     </div>
     <button type="submit" class="btn-td btn-td-primary" style="width:100%; margin-top:6px;">Đăng nhập</button>
   </form>
-</div>
+</section>
 {% endblock %}

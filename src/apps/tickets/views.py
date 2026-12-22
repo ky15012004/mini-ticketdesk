@@ -5,9 +5,9 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet
 from django.http import FileResponse, HttpRequest, HttpResponse
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.decorators.http import require_POST
 from django.views.generic import (
@@ -36,6 +36,11 @@ from .services import (
 from .tasks import export_tickets_excel_task
 
 
+def is_htmx(request: HttpRequest) -> bool:
+    """Kiểm tra request có được gửi từ HTMX hay không."""
+    return request.headers.get("HX-Request") == "true"
+
+
 def visible_tickets_for(user) -> QuerySet[Ticket]:
     """Lọc queryset Ticket theo vai trò ở tầng dữ liệu để chống IDOR."""
     if not getattr(user, "is_authenticated", False):
@@ -52,6 +57,31 @@ def visible_tickets_for(user) -> QuerySet[Ticket]:
     return qs
 
 
+def _get_workflow_context(ticket_pk: int, *, is_htmx_oob: bool = False) -> dict[str, object]:
+    """Tải lại Ticket và danh mục điều phối để render partial HTMX không tải lại trang."""
+    refreshed_ticket = (
+        Ticket.objects.select_related(
+            "category",
+            "priority",
+            "status",
+            "created_by",
+            "assignee",
+        )
+        .prefetch_related("histories__changed_by")
+        .get(pk=ticket_pk)
+    )
+    available_agents = User.objects.filter(
+        role__name__in=[Role.AGENT, Role.MANAGER],
+        is_active=True,
+    ).select_related("role")
+    return {
+        "ticket": refreshed_ticket,
+        "available_agents": available_agents,
+        "available_statuses": Status.objects.all(),
+        "is_htmx_oob": is_htmx_oob,
+    }
+
+
 class TicketQuerysetMixin:
     request: HttpRequest
 
@@ -64,6 +94,11 @@ class TicketListView(LoginRequiredMixin, TicketQuerysetMixin, ListView):
     context_object_name = "tickets"
     paginate_by = 20
 
+    def get_template_names(self) -> list[str]:
+        if is_htmx(self.request):
+            return ["tickets/_table.html"]
+        return [self.template_name]
+
     def get_queryset(self) -> QuerySet[Ticket]:
         qs = super().get_queryset()
         if status_name := self.request.GET.get("status"):
@@ -73,7 +108,9 @@ class TicketListView(LoginRequiredMixin, TicketQuerysetMixin, ListView):
         if category_id := self.request.GET.get("category"):
             qs = qs.filter(category_id=category_id)
         if q := self.request.GET.get("q"):
-            qs = qs.filter(title__icontains=q.strip())
+            term = q.strip()
+            if term:
+                qs = qs.filter(Q(title__icontains=term) | Q(description__icontains=term))
         return qs
 
     def get_context_data(self, **kwargs):
@@ -198,6 +235,10 @@ def assign_ticket_view(request: HttpRequest, pk: int) -> HttpResponse:
         messages.success(request, f"Đã phân công Ticket #{ticket.pk} cho {agent}.")
     except (TicketClosedError, InvalidAssigneeError) as exc:
         messages.error(request, str(exc))
+
+    if is_htmx(request):
+        ctx = _get_workflow_context(ticket.pk, is_htmx_oob=True)
+        return render(request, "tickets/_detail_workflow.html", ctx)
     return redirect("tickets:detail", pk=ticket.pk)
 
 
@@ -226,13 +267,30 @@ def change_status_view(request: HttpRequest, pk: int) -> HttpResponse:
         )
     except (TicketClosedError, Status.DoesNotExist) as exc:
         messages.error(request, str(exc))
+
+    if is_htmx(request):
+        ctx = _get_workflow_context(ticket.pk, is_htmx_oob=True)
+        return render(request, "tickets/_detail_workflow.html", ctx)
     return redirect("tickets:detail", pk=ticket.pk)
 
 
 @login_required
 @require_POST
 def add_comment(request: HttpRequest, pk: int) -> HttpResponse:
-    ticket = get_object_or_404(visible_tickets_for(request.user), pk=pk)
+    ticket = get_object_or_404(
+        visible_tickets_for(request.user).prefetch_related("comments__user"),
+        pk=pk,
+    )
+    if ticket.status.name == Status.CLOSED:
+        messages.error(request, "Ticket đã đóng, không thể thêm bình luận mới.")
+        if is_htmx(request):
+            return render(
+                request,
+                "tickets/_comments_panel.html",
+                {"ticket": ticket, "comment_form": CommentForm(), "is_htmx_oob": True},
+            )
+        return redirect("tickets:detail", pk=ticket.pk)
+
     form = CommentForm(request.POST)
     if form.is_valid():
         comment = form.save(commit=False)
@@ -240,8 +298,24 @@ def add_comment(request: HttpRequest, pk: int) -> HttpResponse:
         comment.user = request.user
         comment.save()
         messages.success(request, "Đã thêm bình luận.")
+        bound_or_clean_form = CommentForm()
     else:
         messages.error(request, "Nội dung bình luận không hợp lệ.")
+        bound_or_clean_form = form
+
+    if is_htmx(request):
+        refreshed_ticket = (
+            visible_tickets_for(request.user).prefetch_related("comments__user").get(pk=ticket.pk)
+        )
+        return render(
+            request,
+            "tickets/_comments_panel.html",
+            {
+                "ticket": refreshed_ticket,
+                "comment_form": bound_or_clean_form,
+                "is_htmx_oob": True,
+            },
+        )
     return redirect("tickets:detail", pk=ticket.pk)
 
 

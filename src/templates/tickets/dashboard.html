@@ -2,63 +2,78 @@
 {% block title %}Reports & SLA Dashboard — Mini TicketDesk{% endblock %}
 
 {% block content %}
-<div class="page-header">
+<header class="page-header">
   <div>
     <h1 class="page-title">Reports &amp; SLA Dashboard</h1>
     <p style="margin:4px 0 0; color:var(--text-muted); font-size:13px;">
-      Tổng hợp từ PostgreSQL 16 + Redis Cache (TTL 5 phút, tự động xóa cache khi dữ liệu đổi)
+      Tổng hợp từ PostgreSQL 16 + Redis Cache (TTL 5 phút)
+      <span id="stats-last-updated" style="margin-left:6px; font-weight:500;"></span>
     </p>
   </div>
-  <div style="display:flex; gap:8px;">
+  <div class="toolbar-actions">
+    <button
+      type="button"
+      id="btn-refresh-stats"
+      class="btn-td btn-td-ghost"
+      data-api-url="/api/dashboard/stats/"
+    >&#8635; Làm mới Live (Fetch API)</button>
     {% if user.is_superuser or user.is_manager %}
       <a href="{% url 'tickets:export_excel' %}" class="btn-td btn-td-primary">&#8681; Xuất Excel (.xlsx)</a>
     {% endif %}
     <a href="{% url 'tickets:list' %}" class="btn-td btn-td-ghost">Xem danh sách Tickets</a>
   </div>
-</div>
+</header>
 
-<div class="kpi-grid">
-  <div class="kpi-card">
+<section class="kpi-grid" aria-label="Các chỉ số KPI tổng quan">
+  <article class="kpi-card">
     <div class="kpi-label">Tổng số Ticket</div>
-    <div class="kpi-value">{{ stats.summary.total }}</div>
-  </div>
-  <div class="kpi-card">
+    <div class="kpi-value" id="kpi-total">{{ stats.summary.total }}</div>
+  </article>
+  <article class="kpi-card">
     <div class="kpi-label">Mới / Chưa gán</div>
-    <div class="kpi-value">{{ stats.summary.new_count }} <span style="font-size:13px; color:var(--text-muted); font-weight:500;">({{ stats.summary.unassigned_count }} unassigned)</span></div>
-  </div>
-  <div class="kpi-card">
+    <div class="kpi-value">
+      <span id="kpi-new">{{ stats.summary.new_count }}</span>
+      <span style="font-size:13px; color:var(--text-muted); font-weight:500;">
+        (<span id="kpi-unassigned">{{ stats.summary.unassigned_count }}</span> unassigned)
+      </span>
+    </div>
+  </article>
+  <article class="kpi-card">
     <div class="kpi-label">Đang xử lý</div>
-    <div class="kpi-value" style="color:#fcd34d;">{{ stats.summary.in_progress_count }}</div>
-  </div>
-  <div class="kpi-card">
+    <div class="kpi-value" id="kpi-in-progress" style="color:#fcd34d;">{{ stats.summary.in_progress_count }}</div>
+  </article>
+  <article class="kpi-card">
     <div class="kpi-label">Đã xử lý / Đã đóng</div>
-    <div class="kpi-value" style="color:#6ee7b7;">{{ stats.summary.resolved_count }} <span style="font-size:14px; color:var(--text-muted);">/ {{ stats.summary.closed_count }}</span></div>
-  </div>
-  <div class="kpi-card" style="border-color:rgba(239,68,68,0.35);">
+    <div class="kpi-value" style="color:#6ee7b7;">
+      <span id="kpi-resolved">{{ stats.summary.resolved_count }}</span>
+      <span style="font-size:14px; color:var(--text-muted);">/ <span id="kpi-closed">{{ stats.summary.closed_count }}</span></span>
+    </div>
+  </article>
+  <article class="kpi-card" style="border-color:rgba(239,68,68,0.35);">
     <div class="kpi-label" style="color:#fca5a5;">Quá hạn SLA (Overdue)</div>
-    <div class="kpi-value" style="color:#f87171;">{{ stats.summary.overdue_count }}</div>
-  </div>
-</div>
+    <div class="kpi-value" id="kpi-overdue" style="color:#f87171;">{{ stats.summary.overdue_count }}</div>
+  </article>
+</section>
 
 <div class="detail-grid">
-  <div class="table-panel">
+  <section class="table-panel" aria-label="Khối lượng công việc theo Nhân viên hỗ trợ">
     <div style="padding:14px 16px; border-bottom:1px solid var(--border-subtle); font-weight:600;">
       Khối lượng công việc theo Nhân viên hỗ trợ
     </div>
     <table class="td-table">
       <thead>
         <tr>
-          <th>Nhân viên</th>
-          <th>Username</th>
-          <th>Ticket đang mở</th>
-          <th>Ticket đã giải quyết</th>
+          <th scope="col">Nhân viên</th>
+          <th scope="col" class="col-optional">Username</th>
+          <th scope="col">Ticket đang mở</th>
+          <th scope="col">Ticket đã giải quyết</th>
         </tr>
       </thead>
       <tbody>
         {% for agent in stats.by_agent %}
           <tr>
             <td style="font-weight:500;">{{ agent.full_name|default:agent.username }}</td>
-            <td class="requester-email">{{ agent.username }}</td>
+            <td class="requester-email col-optional">{{ agent.username }}</td>
             <td><span class="td-badge status-in_progress">{{ agent.open_count }}</span></td>
             <td><span class="td-badge status-resolved">{{ agent.resolved_count }}</span></td>
           </tr>
@@ -67,10 +82,10 @@
         {% endfor %}
       </tbody>
     </table>
-  </div>
+  </section>
 
   <div>
-    <div class="td-card">
+    <section class="td-card" aria-label="Phân bổ theo Danh mục">
       <h2 style="font-size:14px; font-weight:600; margin:0 0 12px;">Phân bổ theo Danh mục</h2>
       {% for row in stats.by_category %}
         <div style="display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid var(--border-subtle);">
@@ -78,9 +93,9 @@
           <strong>{{ row.total }}</strong>
         </div>
       {% endfor %}
-    </div>
+    </section>
 
-    <div class="td-card">
+    <section class="td-card" aria-label="Phân bổ theo Mức ưu tiên">
       <h2 style="font-size:14px; font-weight:600; margin:0 0 12px;">Phân bổ theo Mức ưu tiên</h2>
       {% for row in stats.by_priority %}
         <div style="display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid var(--border-subtle);">
@@ -88,7 +103,7 @@
           <strong>{{ row.total }}</strong>
         </div>
       {% endfor %}
-    </div>
+    </section>
   </div>
 </div>
 {% endblock %}
