@@ -1,0 +1,122 @@
+{% load static %}
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Mini TicketDesk{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/ticketdesk.css' %}">
+  <script>
+    (function () {
+      const saved = localStorage.getItem("td-theme");
+      if (saved === "light") document.documentElement.setAttribute("data-theme", "light");
+    })();
+  </script>
+</head>
+<body>
+  {% if user.is_authenticated %}
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-brand">
+          <a href="{% url 'tickets:list' %}">ticketdesk<span class="brand-accent">.app</span></a>
+        </div>
+
+        <div class="nav-section-label">Main</div>
+        <ul class="nav-list">
+          <li class="nav-item">
+            <a href="{% url 'tickets:list' %}" class="{% if request.resolver_match.url_name == 'list' or request.resolver_match.url_name == 'detail' %}active{% endif %}">
+              <span>&#9776;</span>
+              <span>Tickets</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="{% url 'tickets:create' %}" class="{% if request.resolver_match.url_name == 'create' %}active{% endif %}">
+              <span>&#43;</span>
+              <span>Create Ticket</span>
+            </a>
+          </li>
+          {% if user.is_staff %}
+          <li class="nav-item">
+            <a href="/admin/">
+              <span>&#9881;</span>
+              <span>Admin Panel</span>
+            </a>
+          </li>
+          {% endif %}
+        </ul>
+      </div>
+
+      <div class="sidebar-footer">
+        <ul class="nav-list">
+          <li class="nav-item">
+            <button type="button" id="theme-toggle">
+              <span>&#9788;</span>
+              <span id="theme-label">Light Mode</span>
+            </button>
+          </li>
+        </ul>
+
+        <div class="user-pill">
+          <div class="user-avatar">{{ user.username|slice:":1"|upper }}</div>
+          <div class="user-meta">
+            <div class="user-name">{{ user }}</div>
+            <div class="user-role">{{ user.role_name }}</div>
+          </div>
+        </div>
+
+        <form method="post" action="{% url 'logout' %}" style="margin:0;">
+          {% csrf_token %}
+          <ul class="nav-list">
+            <li class="nav-item">
+              <button type="submit">
+                <span>&#8618;</span>
+                <span>Đăng xuất</span>
+              </button>
+            </li>
+          </ul>
+        </form>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      {% for message in messages %}
+        <div class="td-alert">{{ message }}</div>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  {% else %}
+    <div class="auth-wrapper">
+      {% block auth_content %}{% endblock %}
+    </div>
+  {% endif %}
+
+  <script>
+    const btn = document.getElementById("theme-toggle");
+    const lbl = document.getElementById("theme-label");
+    function syncLabel() {
+      if (!lbl) return;
+      const isLight = document.documentElement.getAttribute("data-theme") === "light";
+      lbl.textContent = isLight ? "Dark Mode" : "Light Mode";
+    }
+    syncLabel();
+    if (btn) {
+      btn.addEventListener("click", () => {
+        const isLight = document.documentElement.getAttribute("data-theme") === "light";
+        if (isLight) {
+          document.documentElement.removeAttribute("data-theme");
+          localStorage.setItem("td-theme", "dark");
+        } else {
+          document.documentElement.setAttribute("data-theme", "light");
+          localStorage.setItem("td-theme", "light");
+        }
+        syncLabel();
+      });
+    }
+  </script>
+</body>
+</html>

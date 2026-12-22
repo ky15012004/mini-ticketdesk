@@ -30,6 +30,11 @@ staticfiles/
 *.dump
 *.xlsx
 
+# Local AI context, reports & internal docs (ignored per user request)
+.ai/
+Result/
+docs/
+
 # IDE & OS
 .vscode/*
 !.vscode/extensions.json

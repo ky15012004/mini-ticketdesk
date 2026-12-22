@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Tickets — Mini TicketDesk{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Tickets</h1>
+  <a href="{% url 'tickets:create' %}" class="btn-td btn-td-primary">+ Create Ticket</a>
+</div>
+
+<form method="get" class="toolbar">
+  <div class="toolbar-left">
+    <input
+      type="search"
+      name="q"
+      value="{{ search_query }}"
+      class="search-input"
+      placeholder="Search..."
+    >
+
+    <select name="priority" class="filter-pill-select" onchange="this.form.submit()">
+      <option value="">&#8853; Priority</option>
+      {% for p in priorities %}
+        <option value="{{ p.pk }}" {% if selected_priority == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="status" class="filter-pill-select" onchange="this.form.submit()">
+      <option value="">&#8853; Status</option>
+      {% for st in statuses %}
+        <option value="{{ st.name }}" {% if selected_status == st.name %}selected{% endif %}>{{ st.name }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="category" class="filter-pill-select" onchange="this.form.submit()">
+      <option value="">&#8853; Category</option>
+      {% for cat in categories %}
+        <option value="{{ cat.pk }}" {% if selected_category == cat.pk|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div style="display:flex; gap:8px;">
+    <button type="submit" class="btn-td btn-td-ghost">Filter</button>
+    {% if search_query or selected_status or selected_priority or selected_category %}
+      <a href="{% url 'tickets:list' %}" class="btn-td btn-td-ghost">Reset</a>
+    {% endif %}
+  </div>
+</form>
+
+<div class="table-panel">
+  <table class="td-table">
+    <thead>
+      <tr>
+        <th>Ticket #</th>
+        <th>Subject</th>
+        <th>Requester</th>
+        <th>Priority</th>
+        <th>Status</th>
+        <th>Assignee</th>
+        <th>Created</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ticket in tickets %}
+        <tr>
+          <td class="ticket-id">#{{ ticket.pk }}</td>
+          <td>
+            <a href="{% url 'tickets:detail' ticket.pk %}" class="ticket-subject">{{ ticket.title }}</a>
+            <div class="requester-email">{{ ticket.category.name }}</div>
+          </td>
+          <td>
+            <div class="requester-name">{{ ticket.created_by }}</div>
+            <div class="requester-email">{{ ticket.created_by.email|default:ticket.created_by.username }}</div>
+          </td>
+          <td>
+            {% if ticket.priority.level >= 3 %}
+              <span class="td-badge prio-high"><span class="td-dot"></span>{{ ticket.priority.name }}</span>
+            {% elif ticket.priority.level == 2 %}
+              <span class="td-badge prio-medium"><span class="td-dot"></span>{{ ticket.priority.name }}</span>
+            {% else %}
+              <span class="td-badge prio-low"><span class="td-dot"></span>{{ ticket.priority.name }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="td-badge status-{{ ticket.status.name }}">{{ ticket.status.name }}</span>
+          </td>
+          <td>
+            {% if ticket.assignee %}
+              <span style="font-size:13.5px;">{{ ticket.assignee }}</span>
+            {% else %}
+              <span class="unassigned-text">Unassigned</span>
+            {% endif %}
+          </td>
+          <td style="color:var(--text-muted); font-size:12.5px; white-space:nowrap;">
+            {{ ticket.created_at|date:"d/m/Y H:i" }}
+          </td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="7" style="text-align:center; color:var(--text-muted); padding:36px 14px;">
+            Chưa có ticket nào phù hợp.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if is_paginated %}
+  <div class="pagination-bar">
+    <span>Trang {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    <div style="display:flex; gap:8px;">
+      {% if page_obj.has_previous %}
+        <a class="btn-td btn-td-ghost" href="?page={{ page_obj.previous_page_number }}&q={{ search_query }}&status={{ selected_status }}&priority={{ selected_priority }}&category={{ selected_category }}">Trước</a>
+      {% endif %}
+      {% if page_obj.has_next %}
+        <a class="btn-td btn-td-ghost" href="?page={{ page_obj.next_page_number }}&q={{ search_query }}&status={{ selected_status }}&priority={{ selected_priority }}&category={{ selected_category }}">Sau</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

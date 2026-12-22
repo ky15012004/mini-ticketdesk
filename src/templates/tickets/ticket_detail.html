@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}#{{ ticket.pk }} {{ ticket.title }} — Mini TicketDesk{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div style="display:flex; align-items:center; gap:12px;">
+    <a href="{% url 'tickets:list' %}" class="btn-td btn-td-ghost">&larr; Tickets</a>
+    <h1 class="page-title">#{{ ticket.pk }} · {{ ticket.title }}</h1>
+  </div>
+  <div style="display:flex; gap:8px;">
+    <a href="{% url 'tickets:edit' ticket.pk %}" class="btn-td btn-td-ghost">Chỉnh sửa</a>
+    {% if user.is_superuser or user.is_manager %}
+      <a href="{% url 'tickets:delete' ticket.pk %}" class="btn-td btn-td-danger">Xóa</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="td-card">
+  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:14px;">
+    <span class="td-badge status-{{ ticket.status.name }}">{{ ticket.status.name }}</span>
+    {% if ticket.priority.level >= 3 %}
+      <span class="td-badge prio-high"><span class="td-dot"></span>{{ ticket.priority.name }}</span>
+    {% elif ticket.priority.level == 2 %}
+      <span class="td-badge prio-medium"><span class="td-dot"></span>{{ ticket.priority.name }}</span>
+    {% else %}
+      <span class="td-badge prio-low"><span class="td-dot"></span>{{ ticket.priority.name }}</span>
+    {% endif %}
+    <span style="color:var(--text-muted); font-size:13px;">
+      Danh mục: <strong style="color:var(--text-primary);">{{ ticket.category.name }}</strong> ·
+      Người tạo: <strong style="color:var(--text-primary);">{{ ticket.created_by }}</strong> ·
+      Phụ trách: <strong style="color:var(--text-primary);">{{ ticket.assignee|default:"Unassigned" }}</strong> ·
+      {{ ticket.created_at|date:"d/m/Y H:i" }}
+    </span>
+  </div>
+  <div style="color:var(--text-primary); white-space:pre-line;">{{ ticket.description }}</div>
+</div>
+
+<div class="td-card">
+  <h2 style="font-size:15px; font-weight:600; margin:0 0 12px;">Bình luận ({{ ticket.comments.count }})</h2>
+
+  {% for comment in ticket.comments.all %}
+    <div class="comment-item">
+      <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+        <strong style="font-size:13.5px;">{{ comment.user }}</strong>
+        <span style="font-size:12px; color:var(--text-muted);">{{ comment.created_at|date:"d/m/Y H:i" }}</span>
+      </div>
+      <div style="color:var(--text-secondary);">{{ comment.content|linebreaksbr }}</div>
+    </div>
+  {% empty %}
+    <p style="color:var(--text-muted); margin-top:0;">Chưa có bình luận nào.</p>
+  {% endfor %}
+
+  <form method="post" action="{% url 'tickets:add_comment' ticket.pk %}" style="margin-top:16px;">
+    {% csrf_token %}
+    <div class="td-field">
+      {{ comment_form.content }}
+    </div>
+    <button type="submit" class="btn-td btn-td-primary">Gửi bình luận</button>
+  </form>
+</div>
+{% endblock %}
