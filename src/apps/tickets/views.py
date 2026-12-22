@@ -1,15 +1,32 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.core.exceptions import PermissionDenied
 from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.views.decorators.http import require_POST
-from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
+from django.views.generic import (
+    CreateView,
+    DeleteView,
+    DetailView,
+    ListView,
+    TemplateView,
+    UpdateView,
+)
+
+from apps.accounts.models import Role, User
 
 from .forms import CommentForm, TicketForm
 from .models import Category, Priority, Status, Ticket, TicketHistory
+from .services import (
+    InvalidAssigneeError,
+    TicketClosedError,
+    assign_ticket,
+    change_ticket_status,
+    get_dashboard_stats,
+)
 
 
 def visible_tickets_for(user) -> QuerySet[Ticket]:
@@ -78,6 +95,11 @@ class TicketDetailView(LoginRequiredMixin, TicketQuerysetMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["comment_form"] = CommentForm()
+        context["available_agents"] = User.objects.filter(
+            role__name__in=[Role.AGENT, Role.MANAGER],
+            is_active=True,
+        ).select_related("role")
+        context["available_statuses"] = Status.objects.all()
         return context
 
 
@@ -116,6 +138,9 @@ class TicketUpdateView(LoginRequiredMixin, TicketQuerysetMixin, UpdateView):
         return str(reverse_lazy("tickets:detail", kwargs={"pk": self.object.pk}))
 
     def form_valid(self, form):
+        if self.object.status.name == Status.CLOSED:
+            messages.error(self.request, "Ticket đã đóng, không thể chỉnh sửa.")
+            return redirect("tickets:detail", pk=self.object.pk)
         response = super().form_valid(form)
         messages.success(self.request, f"Đã cập nhật Ticket #{self.object.pk}.")
         return response
@@ -128,6 +153,63 @@ class TicketDeleteView(LoginRequiredMixin, UserPassesTestMixin, TicketQuerysetMi
 
     def test_func(self) -> bool:
         return self.request.user.is_superuser or self.request.user.is_manager
+
+
+class DashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
+    template_name = "tickets/dashboard.html"
+
+    def test_func(self) -> bool:
+        user = self.request.user
+        return user.is_superuser or user.is_manager or user.is_agent
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["stats"] = get_dashboard_stats()
+        return context
+
+
+@login_required
+@require_POST
+def assign_ticket_view(request: HttpRequest, pk: int) -> HttpResponse:
+    if not (request.user.is_superuser or request.user.is_manager):
+        raise PermissionDenied("Chỉ quản lý mới có quyền phân công ticket.")
+
+    ticket = get_object_or_404(Ticket, pk=pk)
+    agent = get_object_or_404(User, pk=request.POST.get("agent_id"))
+    try:
+        assign_ticket(ticket_id=ticket.pk, agent=agent, actor=request.user)
+        messages.success(request, f"Đã phân công Ticket #{ticket.pk} cho {agent}.")
+    except (TicketClosedError, InvalidAssigneeError) as exc:
+        messages.error(request, str(exc))
+    return redirect("tickets:detail", pk=ticket.pk)
+
+
+@login_required
+@require_POST
+def change_status_view(request: HttpRequest, pk: int) -> HttpResponse:
+    if request.user.is_customer and not request.user.is_superuser:
+        raise PermissionDenied("Khách hàng không có quyền chuyển trạng thái xử lý.")
+
+    new_status_name = request.POST.get("status", "")
+    if new_status_name == Status.CLOSED and not (
+        request.user.is_superuser or request.user.is_manager
+    ):
+        raise PermissionDenied("Chỉ quản lý mới có quyền đóng ticket.")
+
+    ticket = get_object_or_404(Ticket, pk=pk)
+    try:
+        change_ticket_status(
+            ticket_id=ticket.pk,
+            new_status_name=new_status_name,
+            actor=request.user,
+        )
+        messages.success(
+            request,
+            f"Đã chuyển trạng thái Ticket #{ticket.pk} sang {new_status_name}.",
+        )
+    except (TicketClosedError, Status.DoesNotExist) as exc:
+        messages.error(request, str(exc))
+    return redirect("tickets:detail", pk=ticket.pk)
 
 
 @login_required

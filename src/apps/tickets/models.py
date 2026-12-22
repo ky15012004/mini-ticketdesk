@@ -101,6 +101,17 @@ class Ticket(models.Model):
         ordering = ["-created_at"]
         verbose_name = "Ticket"
         verbose_name_plural = "Danh sách Ticket"
+        indexes = [
+            models.Index(fields=["status", "-created_at"], name="idx_ticket_status_created"),
+            models.Index(fields=["created_by", "-created_at"], name="idx_ticket_creator_created"),
+            models.Index(fields=["assignee", "status"], name="idx_ticket_assignee_status"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=~models.Q(title=""),
+                name="ticket_title_not_empty",
+            ),
+        ]
 
     def __str__(self) -> str:
         return f"#{self.pk} {self.title}"

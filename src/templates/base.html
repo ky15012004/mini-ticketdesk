@@ -39,6 +39,14 @@
               <span>Create Ticket</span>
             </a>
           </li>
+          {% if user.is_superuser or user.is_manager or user.is_agent %}
+          <li class="nav-item">
+            <a href="{% url 'tickets:dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+              <span>&#9636;</span>
+              <span>Reports</span>
+            </a>
+          </li>
+          {% endif %}
           {% if user.is_staff %}
           <li class="nav-item">
             <a href="/admin/">

@@ -8,54 +8,124 @@
     <h1 class="page-title">#{{ ticket.pk }} · {{ ticket.title }}</h1>
   </div>
   <div style="display:flex; gap:8px;">
-    <a href="{% url 'tickets:edit' ticket.pk %}" class="btn-td btn-td-ghost">Chỉnh sửa</a>
+    {% if ticket.status.name != 'closed' %}
+      <a href="{% url 'tickets:edit' ticket.pk %}" class="btn-td btn-td-ghost">Chỉnh sửa</a>
+    {% endif %}
     {% if user.is_superuser or user.is_manager %}
       <a href="{% url 'tickets:delete' ticket.pk %}" class="btn-td btn-td-danger">Xóa</a>
     {% endif %}
   </div>
 </div>
 
-<div class="td-card">
-  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:14px;">
-    <span class="td-badge status-{{ ticket.status.name }}">{{ ticket.status.name }}</span>
-    {% if ticket.priority.level >= 3 %}
-      <span class="td-badge prio-high"><span class="td-dot"></span>{{ ticket.priority.name }}</span>
-    {% elif ticket.priority.level == 2 %}
-      <span class="td-badge prio-medium"><span class="td-dot"></span>{{ ticket.priority.name }}</span>
-    {% else %}
-      <span class="td-badge prio-low"><span class="td-dot"></span>{{ ticket.priority.name }}</span>
-    {% endif %}
-    <span style="color:var(--text-muted); font-size:13px;">
-      Danh mục: <strong style="color:var(--text-primary);">{{ ticket.category.name }}</strong> ·
-      Người tạo: <strong style="color:var(--text-primary);">{{ ticket.created_by }}</strong> ·
-      Phụ trách: <strong style="color:var(--text-primary);">{{ ticket.assignee|default:"Unassigned" }}</strong> ·
-      {{ ticket.created_at|date:"d/m/Y H:i" }}
-    </span>
-  </div>
-  <div style="color:var(--text-primary); white-space:pre-line;">{{ ticket.description }}</div>
-</div>
-
-<div class="td-card">
-  <h2 style="font-size:15px; font-weight:600; margin:0 0 12px;">Bình luận ({{ ticket.comments.count }})</h2>
-
-  {% for comment in ticket.comments.all %}
-    <div class="comment-item">
-      <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-        <strong style="font-size:13.5px;">{{ comment.user }}</strong>
-        <span style="font-size:12px; color:var(--text-muted);">{{ comment.created_at|date:"d/m/Y H:i" }}</span>
+<div class="detail-grid">
+  <div>
+    <div class="td-card">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:14px;">
+        <span class="td-badge status-{{ ticket.status.name }}">{{ ticket.status.name }}</span>
+        {% if ticket.priority.level >= 3 %}
+          <span class="td-badge prio-high"><span class="td-dot"></span>{{ ticket.priority.name }}</span>
+        {% elif ticket.priority.level == 2 %}
+          <span class="td-badge prio-medium"><span class="td-dot"></span>{{ ticket.priority.name }}</span>
+        {% else %}
+          <span class="td-badge prio-low"><span class="td-dot"></span>{{ ticket.priority.name }}</span>
+        {% endif %}
+        <span style="color:var(--text-muted); font-size:13px;">
+          Danh mục: <strong style="color:var(--text-primary);">{{ ticket.category.name }}</strong> ·
+          Người tạo: <strong style="color:var(--text-primary);">{{ ticket.created_by }}</strong> ·
+          Phụ trách: <strong style="color:var(--text-primary);">{{ ticket.assignee|default:"Unassigned" }}</strong> ·
+          {{ ticket.created_at|date:"d/m/Y H:i" }}
+        </span>
       </div>
-      <div style="color:var(--text-secondary);">{{ comment.content|linebreaksbr }}</div>
+      <div style="color:var(--text-primary); white-space:pre-line;">{{ ticket.description }}</div>
     </div>
-  {% empty %}
-    <p style="color:var(--text-muted); margin-top:0;">Chưa có bình luận nào.</p>
-  {% endfor %}
 
-  <form method="post" action="{% url 'tickets:add_comment' ticket.pk %}" style="margin-top:16px;">
-    {% csrf_token %}
-    <div class="td-field">
-      {{ comment_form.content }}
+    <div class="td-card">
+      <h2 style="font-size:15px; font-weight:600; margin:0 0 12px;">Bình luận ({{ ticket.comments.count }})</h2>
+
+      {% for comment in ticket.comments.all %}
+        <div class="comment-item">
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <strong style="font-size:13.5px;">{{ comment.user }}</strong>
+            <span style="font-size:12px; color:var(--text-muted);">{{ comment.created_at|date:"d/m/Y H:i" }}</span>
+          </div>
+          <div style="color:var(--text-secondary);">{{ comment.content|linebreaksbr }}</div>
+        </div>
+      {% empty %}
+        <p style="color:var(--text-muted); margin-top:0;">Chưa có bình luận nào.</p>
+      {% endfor %}
+
+      <form method="post" action="{% url 'tickets:add_comment' ticket.pk %}" style="margin-top:16px;">
+        {% csrf_token %}
+        <div class="td-field">
+          {{ comment_form.content }}
+        </div>
+        <button type="submit" class="btn-td btn-td-primary">Gửi bình luận</button>
+      </form>
     </div>
-    <button type="submit" class="btn-td btn-td-primary">Gửi bình luận</button>
-  </form>
+  </div>
+
+  <div>
+    {% if user.is_superuser or user.is_manager or user.is_agent %}
+    <div class="td-card">
+      <h2 style="font-size:14.5px; font-weight:600; margin:0 0 14px;">Điều phối &amp; Trạng thái</h2>
+
+      {% if ticket.status.name == 'closed' %}
+        <div class="td-alert" style="margin-bottom:0;">
+          Ticket đã đóng (<code>{{ ticket.closed_at|date:"d/m/Y H:i" }}</code>). Mọi thay đổi phân công và trạng thái đã bị khóa.
+        </div>
+      {% else %}
+        {% if user.is_superuser or user.is_manager %}
+        <form method="post" action="{% url 'tickets:assign' ticket.pk %}" style="margin-bottom:16px;">
+          {% csrf_token %}
+          <div class="td-field" style="margin-bottom:8px;">
+            <label for="agent_id">Phân công người xử lý</label>
+            <select name="agent_id" id="agent_id">
+              {% for ag in available_agents %}
+                <option value="{{ ag.pk }}" {% if ticket.assignee_id == ag.pk %}selected{% endif %}>
+                  {{ ag }} ({{ ag.role_name }})
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn-td btn-td-primary" style="width:100%;">Gán người xử lý</button>
+        </form>
+        {% endif %}
+
+        <form method="post" action="{% url 'tickets:change_status' ticket.pk %}">
+          {% csrf_token %}
+          <div class="td-field" style="margin-bottom:8px;">
+            <label for="status_select">Cập nhật trạng thái</label>
+            <select name="status" id="status_select">
+              {% for st in available_statuses %}
+                {% if st.name != 'closed' or user.is_superuser or user.is_manager %}
+                  <option value="{{ st.name }}" {% if ticket.status_id == st.pk %}selected{% endif %}>{{ st.name }}</option>
+                {% endif %}
+              {% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn-td btn-td-ghost" style="width:100%;">Lưu trạng thái</button>
+        </form>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="td-card">
+      <h2 style="font-size:14.5px; font-weight:600; margin:0 0 12px;">Lịch sử thay đổi</h2>
+      {% for h in ticket.histories.all %}
+        <div style="padding:8px 0; border-bottom:1px solid var(--border-subtle); font-size:12.5px;">
+          <div>
+            <strong>{{ h.changed_by|default:"System" }}</strong> ·
+            <code>{{ h.action }}</code>
+            {% if h.new_value %}
+              ({{ h.old_value|default:"--" }} &rarr; <strong>{{ h.new_value }}</strong>)
+            {% endif %}
+          </div>
+          <div style="color:var(--text-muted); font-size:11.5px;">{{ h.created_at|date:"d/m/Y H:i" }}</div>
+        </div>
+      {% empty %}
+        <p style="color:var(--text-muted); font-size:13px; margin:0;">Chưa có lịch sử thay đổi.</p>
+      {% endfor %}
+    </div>
+  </div>
 </div>
 {% endblock %}
