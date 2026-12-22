@@ -45,6 +45,7 @@ services:
       REDIS_URL: redis://redis:6379/0
       CACHE_REDIS_URL: redis://redis:6379/1
       RUN_MIGRATIONS: "1"
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-1}
     ports:
       - "8000:8000"
     volumes:
