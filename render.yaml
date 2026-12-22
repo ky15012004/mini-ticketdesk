@@ -1,0 +1,51 @@
+# Render Blueprint — Free-tier HTTPS deploy for Mini TicketDesk
+# Docs: https://render.com/docs/blueprint-spec
+# Deploy via Render Dashboard: New -> Blueprint -> Connect GitHub repo
+
+databases:
+  - name: mini-ticketdesk-db
+    databaseName: ticketdesk
+    user: ticketdesk
+    plan: free
+    region: singapore
+
+services:
+  - type: web
+    name: mini-ticketdesk-web
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz/
+    autoDeploy: true
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.prod
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: RUN_MIGRATIONS
+        value: "1"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mini-ticketdesk-db
+          property: connectionString
+      # Optional external Redis (e.g. Upstash Free Tier) — leave empty to use safe fallback
+      - key: REDIS_URL
+        value: ""
+      - key: CACHE_REDIS_URL
+        value: ""
+      # Optional Sentry DSN for error tracking
+      - key: SENTRY_DSN
+        value: ""
+      - key: SENTRY_ENVIRONMENT
+        value: production
+      - key: DEFAULT_FROM_EMAIL
+        value: noreply@ticketdesk.local
+      - key: SECURE_SSL_REDIRECT
+        value: "True"
+      - key: SESSION_COOKIE_SECURE
+        value: "True"
+      - key: CSRF_COOKIE_SECURE
+        value: "True"
+      - key: SECURE_HSTS_SECONDS
+        value: "31536000"

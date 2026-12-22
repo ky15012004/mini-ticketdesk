@@ -1,0 +1,50 @@
+name: CD — Deploy Mini TicketDesk (Render)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
+
+jobs:
+  trigger-render-deploy:
+    name: Trigger Render Deploy Hook & Verify /healthz/
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check Render deploy hook secret
+        id: check
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "RENDER_DEPLOY_HOOK_URL is not configured yet — skipping hook trigger."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Trigger Render deployment
+        if: steps.check.outputs.configured == 'true'
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"
+
+      - name: Smoke check production /healthz/
+        if: steps.check.outputs.configured == 'true' && vars.PRODUCTION_URL != ''
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+        run: |
+          for i in $(seq 1 18); do
+            if curl -fsS "${PRODUCTION_URL}/healthz/"; then
+              echo ""
+              echo "Production /healthz/ is healthy!"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "ERROR: Production /healthz/ did not become healthy in time." >&2
+          exit 1
