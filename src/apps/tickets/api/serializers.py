@@ -1,7 +1,15 @@
 from rest_framework import serializers
 
 from apps.accounts.models import User
-from apps.tickets.models import Category, Comment, Priority, Status, Ticket, TicketHistory
+from apps.tickets.models import (
+    Attachment,
+    Category,
+    Comment,
+    Priority,
+    Status,
+    Ticket,
+    TicketHistory,
+)
 
 
 class UserMeSerializer(serializers.ModelSerializer):
@@ -72,6 +80,40 @@ class TicketHistorySerializer(serializers.ModelSerializer):
 
 class TicketAssignSerializer(serializers.Serializer):
     agent_id = serializers.IntegerField(min_value=1, help_text="ID của nhân viên hỗ trợ được gán")
+
+
+class AttachmentSerializer(serializers.ModelSerializer):
+    uploaded_by = serializers.CharField(
+        source="uploaded_by.username",
+        read_only=True,
+        default=None,
+    )
+    file_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Attachment
+        fields = [
+            "id",
+            "ticket",
+            "file_name",
+            "file_url",
+            "file_type",
+            "file_size",
+            "uploaded_by",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+    def get_file_url(self, obj: Attachment) -> str:
+        return obj.file_path.url if obj.file_path else ""
+
+
+class AttachmentUploadSerializer(serializers.Serializer):
+    file = serializers.FileField()
+
+
+class ReportExportRequestSerializer(serializers.Serializer):
+    status = serializers.CharField(required=False, allow_blank=True, default="")
 
 
 class TicketSerializer(serializers.ModelSerializer):

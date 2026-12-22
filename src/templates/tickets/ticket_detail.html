@@ -40,6 +40,36 @@
     </div>
 
     <div class="td-card">
+      <h2 style="font-size:15px; font-weight:600; margin:0 0 12px;">
+        Tệp đính kèm ({{ ticket.attachments.count }})
+      </h2>
+
+      {% for att in ticket.attachments.all %}
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border-subtle);">
+          <div>
+            <a href="{{ att.file_path.url }}" target="_blank" rel="noopener" style="font-weight:500; text-decoration:underline;">
+              {{ att.file_name }}
+            </a>
+            <span style="color:var(--text-muted); font-size:12px; margin-left:8px;">
+              ({{ att.file_size|filesizeformat }} · {{ att.uploaded_by|default:"--" }})
+            </span>
+          </div>
+          <span style="color:var(--text-muted); font-size:12px;">{{ att.created_at|date:"d/m/Y H:i" }}</span>
+        </div>
+      {% empty %}
+        <p style="color:var(--text-muted); margin-top:0; font-size:13px;">Chưa có tệp đính kèm.</p>
+      {% endfor %}
+
+      {% if ticket.status.name != 'closed' %}
+      <form method="post" action="{% url 'tickets:upload_attachment' ticket.pk %}" enctype="multipart/form-data" style="margin-top:14px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+        {% csrf_token %}
+        <input type="file" name="file" accept=".png,.jpg,.jpeg,.pdf,.docx" required style="color:var(--text-secondary); font-size:13px;">
+        <button type="submit" class="btn-td btn-td-ghost">Tải tệp lên (&le; 5 MB)</button>
+      </form>
+      {% endif %}
+    </div>
+
+    <div class="td-card">
       <h2 style="font-size:15px; font-weight:600; margin:0 0 12px;">Bình luận ({{ ticket.comments.count }})</h2>
 
       {% for comment in ticket.comments.all %}

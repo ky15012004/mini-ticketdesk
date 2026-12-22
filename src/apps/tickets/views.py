@@ -1,9 +1,12 @@
+from pathlib import Path
+
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied
 from django.db.models import QuerySet
-from django.http import HttpRequest, HttpResponse
+from django.http import FileResponse, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.views.decorators.http import require_POST
@@ -21,12 +24,16 @@ from apps.accounts.models import Role, User
 from .forms import CommentForm, TicketForm
 from .models import Category, Priority, Status, Ticket, TicketHistory
 from .services import (
+    AttachmentValidationError,
     InvalidAssigneeError,
     TicketClosedError,
     assign_ticket,
     change_ticket_status,
+    create_ticket_attachment,
     get_dashboard_stats,
+    invalidate_dashboard_stats,
 )
+from .tasks import export_tickets_excel_task
 
 
 def visible_tickets_for(user) -> QuerySet[Ticket]:
@@ -91,7 +98,7 @@ class TicketDetailView(LoginRequiredMixin, TicketQuerysetMixin, DetailView):
             .get_queryset()
             .prefetch_related(
                 "comments__user",
-                "attachments",
+                "attachments__uploaded_by",
                 "histories__changed_by",
             )
         )
@@ -129,6 +136,7 @@ class TicketCreateView(LoginRequiredMixin, CreateView):
             old_value="",
             new_value=default_status.name,
         )
+        invalidate_dashboard_stats()
         messages.success(self.request, f"Đã tạo thành công Ticket #{self.object.pk}.")
         return response
 
@@ -157,6 +165,11 @@ class TicketDeleteView(LoginRequiredMixin, UserPassesTestMixin, TicketQuerysetMi
 
     def test_func(self) -> bool:
         return self.request.user.is_superuser or self.request.user.is_manager
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        invalidate_dashboard_stats()
+        return response
 
 
 class DashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
@@ -230,3 +243,40 @@ def add_comment(request: HttpRequest, pk: int) -> HttpResponse:
     else:
         messages.error(request, "Nội dung bình luận không hợp lệ.")
     return redirect("tickets:detail", pk=ticket.pk)
+
+
+@login_required
+@require_POST
+def upload_attachment_view(request: HttpRequest, pk: int) -> HttpResponse:
+    ticket = get_object_or_404(visible_tickets_for(request.user), pk=pk)
+    uploaded_file = request.FILES.get("file")
+    if uploaded_file is None:
+        messages.error(request, "Vui lòng chọn một tệp để tải lên.")
+        return redirect("tickets:detail", pk=ticket.pk)
+
+    try:
+        create_ticket_attachment(
+            ticket=ticket,
+            uploaded_file=uploaded_file,
+            actor=request.user,
+        )
+        messages.success(request, f"Đã đính kèm tệp '{uploaded_file.name}'.")
+    except (AttachmentValidationError, TicketClosedError) as exc:
+        messages.error(request, str(exc))
+    return redirect("tickets:detail", pk=ticket.pk)
+
+
+@login_required
+def export_excel_view(request: HttpRequest) -> HttpResponse:
+    if not (request.user.is_superuser or request.user.is_manager):
+        raise PermissionDenied("Chỉ quản lý mới có quyền xuất báo cáo Excel.")
+
+    status_filter = request.GET.get("status", "")
+    rel_path = export_tickets_excel_task(status_filter=status_filter)
+    full_path = Path(settings.MEDIA_ROOT) / rel_path
+    return FileResponse(
+        full_path.open("rb"),
+        as_attachment=True,
+        filename=full_path.name,
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )

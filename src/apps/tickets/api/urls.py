@@ -8,6 +8,7 @@ from .views import (
     DashboardStatsAPIView,
     MeAPIView,
     PriorityViewSet,
+    ReportExportAPIView,
     StatusViewSet,
     TicketViewSet,
 )
@@ -24,6 +25,7 @@ urlpatterns = [
     path("token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("auth/me/", MeAPIView.as_view(), name="api_me"),
     path("dashboard/stats/", DashboardStatsAPIView.as_view(), name="api_dashboard_stats"),
+    path("reports/export/", ReportExportAPIView.as_view(), name="api_reports_export"),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
 ]

@@ -6,10 +6,15 @@
   <div>
     <h1 class="page-title">Reports &amp; SLA Dashboard</h1>
     <p style="margin:4px 0 0; color:var(--text-muted); font-size:13px;">
-      Tổng hợp trực tiếp từ PostgreSQL bằng Django ORM (<code>aggregate</code>, <code>annotate</code>, <code>Q</code>, <code>F</code>)
+      Tổng hợp từ PostgreSQL 16 + Redis Cache (TTL 5 phút, tự động xóa cache khi dữ liệu đổi)
     </p>
   </div>
-  <a href="{% url 'tickets:list' %}" class="btn-td btn-td-ghost">Xem danh sách Tickets</a>
+  <div style="display:flex; gap:8px;">
+    {% if user.is_superuser or user.is_manager %}
+      <a href="{% url 'tickets:export_excel' %}" class="btn-td btn-td-primary">&#8681; Xuất Excel (.xlsx)</a>
+    {% endif %}
+    <a href="{% url 'tickets:list' %}" class="btn-td btn-td-ghost">Xem danh sách Tickets</a>
+  </div>
 </div>
 
 <div class="kpi-grid">

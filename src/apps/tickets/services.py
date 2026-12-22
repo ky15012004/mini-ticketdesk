@@ -1,15 +1,27 @@
 from __future__ import annotations
 
+import logging
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
+from django.core.cache import cache
+from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
 from django.db.models import Count, F, Q
 from django.utils import timezone
 
 from apps.accounts.models import Role, User
 
-from .models import Status, Ticket, TicketHistory
+from .models import Attachment, Status, Ticket, TicketHistory
+from .tasks import notify_ticket_updated
+
+logger = logging.getLogger(__name__)
+
+DASHBOARD_STATS_CACHE_KEY = "dashboard:stats:v1"
+DASHBOARD_CACHE_TTL = 300
+MAX_ATTACHMENT_SIZE = 5 * 1024 * 1024  # 5 MB
+ALLOWED_ATTACHMENT_EXTENSIONS = {"png", "jpg", "jpeg", "pdf", "docx"}
 
 
 class TicketError(Exception):
@@ -22,6 +34,26 @@ class TicketClosedError(TicketError):
 
 class InvalidAssigneeError(TicketError):
     """Ném ra khi gán ticket cho tài khoản không phải nhân viên hỗ trợ/quản lý."""
+
+
+class AttachmentValidationError(TicketError):
+    """Ném ra khi tệp đính kèm sai định dạng hoặc vượt quá 5 MB."""
+
+
+def invalidate_dashboard_stats() -> None:
+    """Xóa cache thống kê Dashboard khi dữ liệu Ticket thay đổi."""
+    try:
+        cache.delete(DASHBOARD_STATS_CACHE_KEY)
+    except Exception as exc:  # pragma: no cover
+        logger.warning("Không thể xóa Redis cache Dashboard: %s", exc)
+
+
+def schedule_ticket_notification(ticket_id: int, event_type: str) -> None:
+    """Đẩy task gửi email thông báo an toàn sau khi DB transaction đã commit."""
+    try:
+        notify_ticket_updated.delay(ticket_id, event_type)
+    except Exception as exc:  # pragma: no cover
+        logger.warning("Broker Celery tạm thời chưa phản hồi cho Ticket #%s: %s", ticket_id, exc)
 
 
 @transaction.atomic
@@ -66,6 +98,10 @@ def assign_ticket(*, ticket_id: int, agent: User, actor: User | None = None) -> 
         old_value=old_assignee,
         new_value=agent.username,
     )
+
+    pk = ticket.pk
+    transaction.on_commit(lambda: invalidate_dashboard_stats())
+    transaction.on_commit(lambda: schedule_ticket_notification(pk, "assigned"))
     return ticket
 
 
@@ -101,11 +137,55 @@ def change_ticket_status(*, ticket_id: int, new_status_name: str, actor: User) -
         old_value=old_status,
         new_value=new_status.name,
     )
+
+    pk = ticket.pk
+    transaction.on_commit(lambda: invalidate_dashboard_stats())
+    transaction.on_commit(lambda: schedule_ticket_notification(pk, f"status:{new_status_name}"))
     return ticket
 
 
-def get_dashboard_stats() -> dict[str, Any]:
-    """Tính toán toàn bộ chỉ số Dashboard bằng ORM aggregate/annotate/Q/F."""
+def validate_uploaded_attachment(uploaded_file: UploadedFile) -> tuple[str, str, int]:
+    """Kiểm tra phần mở rộng whitelist và dung lượng <= 5 MB của tệp đính kèm."""
+    original_name = Path(uploaded_file.name or "").name
+    ext = original_name.rsplit(".", 1)[-1].lower() if "." in original_name else ""
+    if ext not in ALLOWED_ATTACHMENT_EXTENSIONS:
+        allowed_str = ", ".join(sorted(ALLOWED_ATTACHMENT_EXTENSIONS))
+        raise AttachmentValidationError(
+            f"Định dạng tệp không hợp lệ. Chỉ chấp nhận: {allowed_str}."
+        )
+
+    size = int(uploaded_file.size or 0)
+    if size <= 0:
+        raise AttachmentValidationError("Tệp tải lên đang trống.")
+    if size > MAX_ATTACHMENT_SIZE:
+        raise AttachmentValidationError("File tối đa 5 MB.")
+
+    content_type = getattr(uploaded_file, "content_type", "") or f"application/{ext}"
+    return original_name, content_type[:50], size
+
+
+@transaction.atomic
+def create_ticket_attachment(
+    *, ticket: Ticket, uploaded_file: UploadedFile, actor: User
+) -> Attachment:
+    """Kiểm định và lưu tệp đính kèm cho Ticket."""
+    if ticket.status.name == Status.CLOSED:
+        raise TicketClosedError("Ticket đã đóng, không thể đính kèm thêm tệp.")
+
+    file_name, file_type, file_size = validate_uploaded_attachment(uploaded_file)
+    attachment = Attachment.objects.create(
+        ticket=ticket,
+        uploaded_by=actor,
+        file_name=file_name,
+        file_path=uploaded_file,
+        file_type=file_type,
+        file_size=file_size,
+    )
+    return attachment
+
+
+def compute_dashboard_stats() -> dict[str, Any]:
+    """Tính toán trực tiếp chỉ số Dashboard từ PostgreSQL bằng aggregate/annotate/Q/F."""
     now = timezone.now()
     high_sla_cutoff = now - timedelta(hours=24)
     standard_sla_cutoff = now - timedelta(days=3)
@@ -169,3 +249,18 @@ def get_dashboard_stats() -> dict[str, Any]:
         "by_priority": by_priority,
         "by_agent": by_agent,
     }
+
+
+def get_dashboard_stats(*, use_cache: bool = True) -> dict[str, Any]:
+    """Lấy chỉ số Dashboard có lưu đệm Redis Cache (TTL 5 phút)."""
+    if not use_cache:
+        return compute_dashboard_stats()
+    try:
+        return cache.get_or_set(
+            DASHBOARD_STATS_CACHE_KEY,
+            compute_dashboard_stats,
+            timeout=DASHBOARD_CACHE_TTL,
+        )
+    except Exception as exc:  # pragma: no cover
+        logger.warning("Redis cache chưa sẵn sàng, fallback truy vấn trực tiếp DB: %s", exc)
+        return compute_dashboard_stats()

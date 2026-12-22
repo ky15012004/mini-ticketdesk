@@ -43,5 +43,5 @@ class IsStaffOrOwnerReadOnly(BasePermission):
         if user.is_superuser or user.is_manager or user.is_agent:
             return True
         return obj.created_by_id == user.id and (
-            request.method in SAFE_METHODS or request.method in ("PATCH", "PUT")
+            request.method in SAFE_METHODS or request.method in ("POST", "PATCH", "PUT")
         )

@@ -5,13 +5,16 @@ description = "Mini TicketDesk — 12-week Full-stack Python/Django capstone pro
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "celery>=5.4",
     "django>=5.2,<5.3",
     "django-environ>=0.12",
     "django-filter>=24.3",
     "djangorestframework>=3.15",
     "djangorestframework-simplejwt>=5.4",
     "drf-spectacular>=0.28",
+    "openpyxl>=3.1",
     "psycopg[binary]>=3.2",
+    "redis>=5.2",
 ]
 
 [dependency-groups]
@@ -60,5 +63,5 @@ warn_unused_ignores = true
 exclude = ["migrations/"]
 
 [[tool.mypy.overrides]]
-module = ["apps.tickets.tests.factories", "apps.tickets.tests.test_models_and_edge_cases"]
+module = ["apps.tickets.tests.*"]
 disable_error_code = ["attr-defined"]

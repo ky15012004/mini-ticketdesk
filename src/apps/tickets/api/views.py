@@ -1,8 +1,10 @@
+from django.conf import settings
 from django.shortcuts import get_object_or_404
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -10,20 +12,27 @@ from rest_framework.views import APIView
 from apps.accounts.models import User
 from apps.tickets.models import Category, Priority, Status, Ticket, TicketHistory
 from apps.tickets.services import (
+    AttachmentValidationError,
     InvalidAssigneeError,
     TicketClosedError,
     assign_ticket,
     change_ticket_status,
+    create_ticket_attachment,
     get_dashboard_stats,
+    invalidate_dashboard_stats,
 )
+from apps.tickets.tasks import export_tickets_excel_task
 from apps.tickets.views import visible_tickets_for
 
 from .filters import TicketFilter
 from .permissions import IsManager, IsStaffOrOwnerReadOnly, IsStaffRole
 from .serializers import (
+    AttachmentSerializer,
+    AttachmentUploadSerializer,
     CategorySerializer,
     CommentSerializer,
     PrioritySerializer,
+    ReportExportRequestSerializer,
     StatusSerializer,
     TicketAssignSerializer,
     TicketHistorySerializer,
@@ -49,6 +58,25 @@ class DashboardStatsAPIView(APIView):
     )
     def get(self, request):
         return Response(get_dashboard_stats())
+
+
+class ReportExportAPIView(APIView):
+    permission_classes = [IsManager]
+
+    @extend_schema(
+        request=ReportExportRequestSerializer,
+        responses={202: OpenApiTypes.OBJECT},
+        summary="Kích hoạt tác vụ nền Celery xuất báo cáo Excel (.xlsx)",
+    )
+    def post(self, request):
+        ser = ReportExportRequestSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        status_filter = ser.validated_data.get("status", "")
+        result = export_tickets_excel_task.delay(status_filter=status_filter)
+        payload = {"status": "queued", "task_id": str(result.id)}
+        if result.ready() and isinstance(result.result, str):
+            payload["download_url"] = f"{settings.MEDIA_URL}{result.result}"
+        return Response(payload, status=status.HTTP_202_ACCEPTED)
 
 
 class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
@@ -95,6 +123,11 @@ class TicketViewSet(viewsets.ModelViewSet):
             old_value="",
             new_value=default_status.name,
         )
+        invalidate_dashboard_stats()
+
+    def perform_destroy(self, instance) -> None:
+        super().perform_destroy(instance)
+        invalidate_dashboard_stats()
 
     def update(self, request, *args, **kwargs):
         ticket = self.get_object()
@@ -179,3 +212,40 @@ class TicketViewSet(viewsets.ModelViewSet):
         ticket = self.get_object()
         qs = ticket.histories.select_related("changed_by")
         return Response(TicketHistorySerializer(qs, many=True).data)
+
+    @extend_schema(
+        request=AttachmentUploadSerializer,
+        responses=AttachmentSerializer,
+        summary="Danh sách hoặc tải lên tệp đính kèm (<= 5 MB: png, jpg, pdf, docx)",
+    )
+    @action(
+        detail=True,
+        methods=["get", "post"],
+        url_path="attachments",
+        parser_classes=[MultiPartParser, FormParser, JSONParser],
+    )
+    def attachments(self, request, pk=None):
+        ticket = self.get_object()
+        if request.method == "GET":
+            qs = ticket.attachments.select_related("uploaded_by")
+            return Response(AttachmentSerializer(qs, many=True).data)
+
+        upload_ser = AttachmentUploadSerializer(data=request.data)
+        upload_ser.is_valid(raise_exception=True)
+        try:
+            att = create_ticket_attachment(
+                ticket=ticket,
+                uploaded_file=upload_ser.validated_data["file"],
+                actor=request.user,
+            )
+        except AttachmentValidationError as exc:
+            return Response(
+                {"detail": str(exc), "code": "invalid_attachment"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        except TicketClosedError as exc:
+            return Response(
+                {"detail": str(exc), "code": "ticket_closed"},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response(AttachmentSerializer(att).data, status=status.HTTP_201_CREATED)

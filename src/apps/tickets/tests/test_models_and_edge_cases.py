@@ -146,11 +146,11 @@ def test_sla_overdue_threshold_with_mocked_clock() -> None:
 
     # Act & Assert 1: 23 hours later -> NOT overdue yet
     with patch("apps.tickets.services.timezone.now", return_value=base_time + timedelta(hours=23)):
-        assert get_dashboard_stats()["summary"]["overdue_count"] == 0
+        assert get_dashboard_stats(use_cache=False)["summary"]["overdue_count"] == 0
 
     # Act & Assert 2: 25 hours later -> OVERDUE (SLA 24h breached)
     with patch("apps.tickets.services.timezone.now", return_value=base_time + timedelta(hours=25)):
-        assert get_dashboard_stats()["summary"]["overdue_count"] == 1
+        assert get_dashboard_stats(use_cache=False)["summary"]["overdue_count"] == 1
 
 
 def test_web_filters_pagination_and_closed_ticket_update_guard(client) -> None:
