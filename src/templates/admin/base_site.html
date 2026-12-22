@@ -1,0 +1,53 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | Mini TicketDesk Admin{% endblock %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/admin_ticketdesk.css' %}">
+  <script>
+    (function () {
+      const appTheme = localStorage.getItem("td-theme");
+      const target = appTheme === "light" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", target);
+      localStorage.setItem("theme", target);
+    })();
+  </script>
+{% endblock %}
+
+{% block branding %}
+<div class="td-admin-brand">
+  <a href="{% url 'admin:index' %}">ticketdesk<span class="brand-dot">.app</span></a>
+  <span class="td-admin-pill">Admin Console</span>
+</div>
+{% endblock %}
+
+{% block usertools %}
+{% if has_permission %}
+<div id="user-tools">
+  <span class="td-admin-quicknav">
+    <a href="{% url 'tickets:list' %}">&larr; Tickets</a>
+    <a href="{% url 'tickets:dashboard' %}">Reports</a>
+    <a href="/api/docs/" target="_blank" rel="noopener">API Docs</a>
+  </span>
+  {% block welcome-msg %}
+    <strong>{% firstof user.full_name user.get_short_name user.get_username %}</strong>
+  {% endblock %}
+  {% block userlinks %}
+    {% if user.has_usable_password %}
+      / <a href="{% url 'admin:password_change' %}">Đổi mật khẩu</a>
+    {% endif %}
+    /
+    <form id="logout-form" method="post" action="{% url 'admin:logout' %}" style="display:inline;">
+      {% csrf_token %}
+      <button type="submit" style="background:none;border:none;color:var(--header-link-color);cursor:pointer;padding:0;font-size:12.5px;font-weight:500;">Đăng xuất</button>
+    </form>
+    {% include "admin/color_theme_toggle.html" %}
+  {% endblock %}
+</div>
+{% endif %}
+{% endblock %}

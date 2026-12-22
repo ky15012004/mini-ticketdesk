@@ -125,3 +125,17 @@ def test_add_comment_and_block_comment_on_others_ticket(client, base_data) -> No
         {"content": "Bình luận trái phép"},
     )
     assert idor_resp.status_code == 404
+
+
+def test_admin_panel_uses_unified_ticketdesk_theme(client, base_data) -> None:
+    mgr = base_data["manager"]
+    mgr.is_staff = True
+    mgr.is_superuser = True
+    mgr.save()
+
+    client.force_login(mgr)
+    resp = client.get("/admin/")
+    assert resp.status_code == 200
+    html = resp.content.decode("utf-8")
+    assert "admin_ticketdesk.css" in html
+    assert "Admin Console" in html
