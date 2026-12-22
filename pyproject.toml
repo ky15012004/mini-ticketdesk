@@ -17,8 +17,11 @@ dependencies = [
 [dependency-groups]
 dev = [
     "django-debug-toolbar>=5.0",
+    "factory-boy>=3.3",
+    "mypy>=1.13",
     "pre-commit>=4.0",
     "pytest>=8.0",
+    "pytest-cov>=6.0",
     "pytest-django>=4.9",
     "ruff>=0.9",
 ]
@@ -38,3 +41,24 @@ extend-exclude = ["**/migrations/**"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.coverage.run]
+source = ["src/apps"]
+omit = [
+    "*/migrations/*",
+    "*/management/commands/*",
+    "*/tests/*",
+    "*/admin.py",
+]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "src"
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true
+exclude = ["migrations/"]
+
+[[tool.mypy.overrides]]
+module = ["apps.tickets.tests.factories", "apps.tickets.tests.test_models_and_edge_cases"]
+disable_error_code = ["attr-defined"]

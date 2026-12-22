@@ -46,6 +46,8 @@ def visible_tickets_for(user) -> QuerySet[Ticket]:
 
 
 class TicketQuerysetMixin:
+    request: HttpRequest
+
     def get_queryset(self) -> QuerySet[Ticket]:
         return visible_tickets_for(self.request.user)
 
