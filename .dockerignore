@@ -1,0 +1,38 @@
+# Git & local context (never leak into image)
+.git/
+.github/
+.ai/
+Result/
+docs/
+
+# Python & virtualenvs
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Local runtime artifacts
+*.sqlite3
+db.sqlite3
+media/
+staticfiles/
+*.log
+*.dump
+*.xlsx
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
