@@ -31,6 +31,8 @@ from .services import (
 
 def visible_tickets_for(user) -> QuerySet[Ticket]:
     """Lọc queryset Ticket theo vai trò ở tầng dữ liệu để chống IDOR."""
+    if not getattr(user, "is_authenticated", False):
+        return Ticket.objects.none()
     qs = Ticket.objects.select_related(
         "category",
         "priority",

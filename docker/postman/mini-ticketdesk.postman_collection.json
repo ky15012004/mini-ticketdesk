@@ -1,0 +1,130 @@
+{
+  "info": {
+    "name": "Mini TicketDesk REST API (Week 06)",
+    "description": "Bộ kiểm thử Postman cho hệ thống REST API Mini TicketDesk (JWT, RBAC, CRUD, Assign, Close, Comments, Anti-IDOR, Dashboard Stats).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "1. Obtain JWT Token (Login quanly01)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  const data = pm.response.json();",
+              "  pm.collectionVariables.set('accessToken', data.access);",
+              "  pm.collectionVariables.set('refreshToken', data.refresh);",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"quanly01\",\n  \"password\": \"devpass123\"\n}"
+        },
+        "url": "{{baseUrl}}/api/token/"
+      }
+    },
+    {
+      "name": "2. Refresh JWT Access Token",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refresh\": \"{{refreshToken}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/token/refresh/"
+      }
+    },
+    {
+      "name": "3. Get Current User Profile (Me)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/auth/me/"
+      }
+    },
+    {
+      "name": "4. List Tickets (Filter & Search)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tickets/?status=new&ordering=-created_at"
+      }
+    },
+    {
+      "name": "5. Create New Ticket",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Lỗi kết nối máy in phòng họp A\",\n  \"description\": \"Máy in không nhận lệnh qua mạng LAN\",\n  \"category\": 1,\n  \"priority\": 3\n}"
+        },
+        "url": "{{baseUrl}}/api/tickets/"
+      }
+    },
+    {
+      "name": "6. Get Ticket Detail",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tickets/1/"
+      }
+    },
+    {
+      "name": "7. Assign Ticket to Agent (Manager Only)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"agent_id\": 3\n}"
+        },
+        "url": "{{baseUrl}}/api/tickets/1/assign/"
+      }
+    },
+    {
+      "name": "8. Add Comment to Ticket",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"content\": \"Đã tiếp nhận qua API và đang kiểm tra.\"\n}"
+        },
+        "url": "{{baseUrl}}/api/tickets/1/comments/"
+      }
+    },
+    {
+      "name": "9. Close Ticket (Manager Only)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tickets/1/close/"
+      }
+    },
+    {
+      "name": "10. Get SLA Dashboard Stats",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dashboard/stats/"
+      }
+    }
+  ]
+}
